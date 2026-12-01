@@ -3,6 +3,7 @@ import type { GameState, Plot } from './types';
 import { MAX_HEALTH, MAX_GROWTH } from './types';
 import { plotStatus } from './state';
 import { triggerEvent, nextEventAt, eventGrowthModifier, eventDecayModifier } from './events';
+import { derivedRates } from './upgrades';
 
 export const BASE_INTERFERENCE_RATE = 0.02; // per second
 export const INTERFERENCE_TIME_RATE = 0.0002; // extra per second per second elapsed
@@ -29,15 +30,17 @@ function interferenceRate(time: number): number {
 }
 
 function eventIntensity(state: GameState): number {
-  return state.activeEvent ? state.activeEvent.intensity : 0;
+  if (!state.activeEvent) return 0;
+  return state.activeEvent.intensity * derivedRates(state.upgrades).eventIntensityMult;
 }
 
 function updatePlot(plot: Plot, interference: number, dt: number, state: GameState): Plot {
+  const rates = derivedRates(state.upgrades);
   const decay = (interference / 100) * PLOT_DECAY_RATE * eventDecayModifier(state.activeEvent) * dt;
   let health = clamp(plot.health - decay, 0, MAX_HEALTH);
   let growth = plot.growth;
   if (health > 40) {
-    growth = clamp(growth + GROWTH_RATE * eventGrowthModifier(state.activeEvent) * dt, 0, MAX_GROWTH);
+    growth = clamp(growth + GROWTH_RATE * rates.growthRateMult * eventGrowthModifier(state.activeEvent) * dt, 0, MAX_GROWTH);
   }
   return { ...plot, health, growth, status: plotStatus(health) };
 }
@@ -54,7 +57,7 @@ export function tick(state: GameState, dt: number): GameState {
   if (!s.activeEvent && time >= nextEventAt(s)) {
     s = triggerEvent(s, time);
   }
-  const rate = interferenceRate(time) + eventIntensity(s);
+  const rate = interferenceRate(time) * derivedRates(s.upgrades).interferenceRateMult + eventIntensity(s);
   const interference = clamp(s.interference + rate * dt, 0, MAX_INTERFERENCE);
   const plots = s.plots.map(p => updatePlot(p, interference, dt, s));
   const stats = {
@@ -77,8 +80,9 @@ export function tendPlot(state: GameState, plotId: number, kind: TendKind): Tend
     if (resources.compost < 1) return { state, ok: false, reason: 'no-compost' };
     resources.compost -= 1;
     const wasCollapsed = plot.health <= 0;
+    const heal = derivedRates(state.upgrades).waterHeal;
     plots = state.plots.map(p => p.id === plotId
-      ? { ...p, health: clamp(p.health + 30, 0, MAX_HEALTH), lastTendAt: state.time, status: plotStatus(clamp(p.health + 30, 0, MAX_HEALTH)) }
+      ? { ...p, health: clamp(p.health + heal, 0, MAX_HEALTH), lastTendAt: state.time, status: plotStatus(clamp(p.health + heal, 0, MAX_HEALTH)) }
       : p);
     if (wasCollapsed) repairs = 1;
   } else if (kind === 'prune') {
@@ -91,8 +95,9 @@ export function tendPlot(state: GameState, plotId: number, kind: TendKind): Tend
     // shield
     if (resources.ward < 1) return { state, ok: false, reason: 'no-ward' };
     resources.ward -= 1;
+    const heal = derivedRates(state.upgrades).shieldHeal;
     plots = state.plots.map(p => p.id === plotId
-      ? { ...p, health: clamp(p.health + 12, 0, MAX_HEALTH), lastTendAt: state.time, status: plotStatus(clamp(p.health + 12, 0, MAX_HEALTH)) }
+      ? { ...p, health: clamp(p.health + heal, 0, MAX_HEALTH), lastTendAt: state.time, status: plotStatus(clamp(p.health + heal, 0, MAX_HEALTH)) }
       : p);
   }
 
@@ -104,9 +109,10 @@ export function harvestPlot(state: GameState, plotId: number): TendResult {
   const plot = state.plots.find(p => p.id === plotId);
   if (!plot) return { state, ok: false, reason: 'no-plot' };
   if (plot.growth < 50) return { state, ok: false, reason: 'not-ready' };
-  const gain = Math.floor(plot.growth / 10) + 1;
+  const rates = derivedRates(state.upgrades);
+  const gain = Math.floor(plot.growth / 10) + 1 + rates.harvestSignalBonus;
   const plots = state.plots.map(p => p.id === plotId ? { ...p, growth: 0 } : p);
-  const resources = { ...state.resources, signal: state.resources.signal + gain };
+  const resources = { ...state.resources, signal: state.resources.signal + gain, compost: state.resources.compost + rates.harvestCompostBonus };
   const stats = { ...state.stats, harvests: state.stats.harvests + 1 };
   return { state: { ...state, plots, resources, stats }, ok: true };
 }
