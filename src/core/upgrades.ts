@@ -32,6 +32,7 @@ export interface DerivedRates {
   interferenceRateMult: number;   // multiplier on interference growth
   growthRateMult: number;         // multiplier on plot growth
   waterHeal: number;              // health restored by water
+  pruneHeal: number;               // health restored by prune
   shieldHeal: number;             // health restored by shield
   harvestSignalBonus: number;     // extra signal per harvest
   harvestCompostBonus: number;    // extra compost per harvest
@@ -43,6 +44,7 @@ export function derivedRates(upgrades: Upgrades): DerivedRates {
     interferenceRateMult: Math.max(0.2, 1 - 0.08 * upgrades.antenna),
     growthRateMult: 1 + 0.1 * upgrades.compost,
     waterHeal: 30,
+    pruneHeal: 10,
     shieldHeal: 12 + 4 * upgrades.ward,
     harvestSignalBonus: upgrades.relay,
     harvestCompostBonus: upgrades.compost,

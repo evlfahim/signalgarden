@@ -211,7 +211,7 @@ export function createGardenUI(root: HTMLElement, onAction: (fn: (s: GameState) 
     prune.setAttribute('aria-label', `Prune plot ${plot.name}, costs 1 compost`);
     prune.addEventListener('click', () => onAction(s => {
       const r = tendPlot(s, plot.id, 'prune');
-      if (!r.ok) showToast('Not enough compost');
+      if (!r.ok) showToast(r.reason === 'no-compost' ? 'Not enough compost' : 'Prune failed');
       return r.state;
     }));
 

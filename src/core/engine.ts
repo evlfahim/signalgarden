@@ -88,9 +88,12 @@ export function tendPlot(state: GameState, plotId: number, kind: TendKind): Tend
   } else if (kind === 'prune') {
     if (resources.compost < 1) return { state, ok: false, reason: 'no-compost' };
     resources.compost -= 1;
-    plots = state.plots.map(p => p.id === plotId
-      ? { ...p, growth: clamp(p.growth + 25, 0, MAX_GROWTH), lastTendAt: state.time }
-      : p);
+    const heal = derivedRates(state.upgrades).pruneHeal;
+    plots = state.plots.map(p => {
+      if (p.id !== plotId) return p;
+      const health = clamp(p.health + heal, 0, MAX_HEALTH);
+      return { ...p, health, growth: clamp(p.growth + 25, 0, MAX_GROWTH), lastTendAt: state.time, status: plotStatus(health) };
+    });
   } else {
     // shield
     if (resources.ward < 1) return { state, ok: false, reason: 'no-ward' };

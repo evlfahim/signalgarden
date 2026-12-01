@@ -3,6 +3,7 @@ import {
   createInitialState, tick, tendPlot, harvestPlot, tuneAntenna, applyOffline,
   MAX_OFFLINE_SECONDS, MAX_INTERFERENCE, MAX_HEALTH,
 } from '../src/core';
+import { plotStatus } from '../src/core/state';
 
 describe('tick', () => {
   it('advances time and grows interference', () => {
@@ -147,5 +148,17 @@ describe('applyOffline', () => {
   it('advances survival time', () => {
     const s = applyOffline(createInitialState(1), 120);
     expect(s.stats.survivalTime).toBe(120);
+  });
+});
+
+describe('prune consistency', () => {
+  it('prune heals health, updates status and lastTendAt', () => {
+    let s = createInitialState(1);
+    s = { ...s, time: 42, plots: s.plots.map((p, i) => i === 0 ? { ...p, health: 20 } : p) };
+    const r = tendPlot(s, 0, 'prune');
+    expect(r.ok).toBe(true);
+    expect(r.state.plots[0].health).toBeGreaterThan(20);
+    expect(r.state.plots[0].lastTendAt).toBe(42);
+    expect(r.state.plots[0].status).toBe(plotStatus(r.state.plots[0].health));
   });
 });
