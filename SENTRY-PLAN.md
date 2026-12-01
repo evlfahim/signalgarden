@@ -44,4 +44,4 @@ Expose core as a framework-agnostic TypeScript module (SignalGardenCore) with pu
 - [x] 13. Make UI rendering incremental (update only changed nodes/text instead of innerHTML='' + rebuild) or preserve focus across ticks so keyboard users keep focus on tend/upgrade buttons
 - [x] 14. Import MAX_INTERFERENCE from the core instead of hardcoding 150 in app.ts
 - [x] 15. Make prune update plot health/status and lastTendAt consistently with water/shield, and add failure feedback (toast/aria-live) for prune
-- [ ] 16. Add a focus-preservation or render-diff test to the suite and re-verify keyboard-only playtest
+- [x] 16. Add a focus-preservation or render-diff test to the suite and re-verify keyboard-only playtest
