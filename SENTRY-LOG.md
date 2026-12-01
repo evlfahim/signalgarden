@@ -1,0 +1,2 @@
+- 2026-12-01 09:08 Step 1 done: Scaffolded Vite + TypeScript (vanilla-ts) project in the repo root (renamed package to signalgarden, title SignalGarden), added Vitest, smoke test passes, typecheck and build succeed. tsconfig includes src and test.
+- 2026-12-01 09:10 Step 2 done: core types (plots, upgrades, events, resources, stats, GameState) and initial-state factory in src/core; 8 unit tests pass; typecheck clean.

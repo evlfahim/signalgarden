@@ -30,7 +30,7 @@ Expose core as a framework-agnostic TypeScript module (SignalGardenCore) with pu
 
 ## Steps
 - [x] 1. Scaffold Vite + TypeScript project and add Vitest; run npm install and npm test
-- [ ] 2. Define core types and initial state: interference, plots, resources, upgrades, events; add unit tests
+- [x] 2. Define core types and initial state: interference, plots, resources, upgrades, events; add unit tests
 - [ ] 3. Implement pure tick/reducer engine: interference growth, plot decay, tending, harvest, offline cap; test edge cases
 - [ ] 4. Add event system with deterministic seeded randomness and escalating interference spikes; test event triggers
 - [ ] 5. Add upgrades and derived rates; test recalculation and save migration
