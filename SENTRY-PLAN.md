@@ -37,7 +37,7 @@ Expose core as a framework-agnostic TypeScript module (SignalGardenCore) with pu
 - [x] 6. Add save/load with schema validation and versioned migration; test corrupt and old saves
 - [x] 7. Build browser UI: garden grid, interference meter, tend buttons, event banner, stats panel
 - [x] 8. Wire UI to engine via a thin adapter and localStorage persistence; verify manual playtest
-- [ ] 9. Add offline progress calculation and cap; test with simulated elapsed time
+- [x] 9. Add offline progress calculation and cap; test with simulated elapsed time
 - [ ] 10. Add accessibility pass: keyboard focus, aria labels, reduced motion; run build and tests
 - [ ] 11. Add README with run/test/build commands and plugin integration notes
 - [ ] 12. Final check: npm run typecheck && npm test && npm run build
