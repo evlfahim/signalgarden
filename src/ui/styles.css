@@ -135,3 +135,20 @@ header.app-header .tagline { color: var(--muted); font-size: 0.8rem; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* Accessibility */
+.skip-link {
+  position: absolute; top: -100%; left: 0.5rem; z-index: 100;
+  background: var(--accent); color: #0d1410; padding: 0.5rem 0.9rem;
+  border-radius: 0 0 8px 8px; font-weight: 700; text-decoration: none;
+}
+.skip-link:focus { top: 0; outline: 3px solid var(--signal); outline-offset: 2px; }
+
+.app-main { outline: none; }
+
+:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .event-banner .pulse { animation: none; }
+  .meter-fill, .bar > div { transition: none; }
+}

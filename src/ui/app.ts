@@ -40,6 +40,7 @@ export function createGardenUI(root: HTMLElement, onAction: (fn: (s: GameState) 
   eventBanner.hidden = true;
   eventBanner.setAttribute('role', 'status');
   eventBanner.setAttribute('aria-live', 'polite');
+  eventBanner.setAttribute('aria-atomic', 'true');
 
   const meterPanel = el('section', 'panel');
   meterPanel.setAttribute('aria-label', 'Interference meter');
@@ -49,6 +50,11 @@ export function createGardenUI(root: HTMLElement, onAction: (fn: (s: GameState) 
   meterLabel.append(meterTitle, meterTime);
   const meterWrap = el('div', 'meter-wrap');
   const meterTrack = el('div', 'meter-track');
+  meterTrack.setAttribute('role', 'progressbar');
+  meterTrack.setAttribute('aria-label', 'Interference level');
+  meterTrack.setAttribute('aria-valuemin', '0');
+  meterTrack.setAttribute('aria-valuemax', '150');
+  meterTrack.setAttribute('aria-valuenow', '0');
   const meterFill = el('div', 'meter-fill');
   meterTrack.append(meterFill);
   const meterValue = el('div', 'meter-value', '0.0');
@@ -86,12 +92,16 @@ export function createGardenUI(root: HTMLElement, onAction: (fn: (s: GameState) 
   const statsGrid = el('div', 'stats-grid');
   statsPanel.append(statsTitle, statsGrid);
 
-  root.append(header, eventBanner, meterPanel, resourcesPanel, gardenPanel, upgradesPanel, statsPanel);
+  const main = el('main', 'app-main');
+  main.id = 'main';
+  main.append(eventBanner, meterPanel, resourcesPanel, gardenPanel, upgradesPanel, statsPanel);
+  root.append(header, main);
 
   const toast = el('div', 'toast');
   toast.hidden = true;
   toast.setAttribute('role', 'status');
   toast.setAttribute('aria-live', 'polite');
+  toast.setAttribute('aria-atomic', 'true');
   document.body.append(toast);
   let toastTimer: number | undefined;
 
@@ -119,6 +129,7 @@ export function createGardenUI(root: HTMLElement, onAction: (fn: (s: GameState) 
     // Meter
     const pct = Math.min(100, (state.interference / 150) * 100);
     meterFill.style.width = `${pct}%`;
+    meterTrack.setAttribute('aria-valuenow', String(Math.round(state.interference)));
     meterValue.textContent = state.interference.toFixed(1);
     meterTime.textContent = fmtTime(state.time);
 
@@ -189,6 +200,11 @@ export function createGardenUI(root: HTMLElement, onAction: (fn: (s: GameState) 
     const healthLabel = el('div', 'bar-label');
     healthLabel.append(el('span', undefined, 'Health'), el('span', undefined, `${Math.round(plot.health)}%`));
     const healthBar = el('div', 'bar bar-health');
+    healthBar.setAttribute('role', 'progressbar');
+    healthBar.setAttribute('aria-label', `${plot.name} health`);
+    healthBar.setAttribute('aria-valuemin', '0');
+    healthBar.setAttribute('aria-valuemax', '100');
+    healthBar.setAttribute('aria-valuenow', String(Math.round(plot.health)));
     const healthFill = el('div');
     healthFill.style.width = `${plot.health}%`;
     healthBar.append(healthFill);
@@ -196,6 +212,11 @@ export function createGardenUI(root: HTMLElement, onAction: (fn: (s: GameState) 
     const growthLabel = el('div', 'bar-label');
     growthLabel.append(el('span', undefined, 'Growth'), el('span', undefined, `${Math.round(plot.growth)}%`));
     const growthBar = el('div', 'bar bar-growth');
+    growthBar.setAttribute('role', 'progressbar');
+    growthBar.setAttribute('aria-label', `${plot.name} growth`);
+    growthBar.setAttribute('aria-valuemin', '0');
+    growthBar.setAttribute('aria-valuemax', '100');
+    growthBar.setAttribute('aria-valuenow', String(Math.round(plot.growth)));
     const growthFill = el('div');
     growthFill.style.width = `${plot.growth}%`;
     growthBar.append(growthFill);
