@@ -2,6 +2,7 @@
 import type { GameState, Plot } from './types';
 import { MAX_HEALTH, MAX_GROWTH } from './types';
 import { plotStatus } from './state';
+import { triggerEvent, nextEventAt, eventGrowthModifier, eventDecayModifier } from './events';
 
 export const BASE_INTERFERENCE_RATE = 0.02; // per second
 export const INTERFERENCE_TIME_RATE = 0.0002; // extra per second per second elapsed
@@ -31,28 +32,37 @@ function eventIntensity(state: GameState): number {
   return state.activeEvent ? state.activeEvent.intensity : 0;
 }
 
-function updatePlot(plot: Plot, interference: number, dt: number): Plot {
-  const decay = (interference / 100) * PLOT_DECAY_RATE * dt;
+function updatePlot(plot: Plot, interference: number, dt: number, state: GameState): Plot {
+  const decay = (interference / 100) * PLOT_DECAY_RATE * eventDecayModifier(state.activeEvent) * dt;
   let health = clamp(plot.health - decay, 0, MAX_HEALTH);
   let growth = plot.growth;
   if (health > 40) {
-    growth = clamp(growth + GROWTH_RATE * dt, 0, MAX_GROWTH);
+    growth = clamp(growth + GROWTH_RATE * eventGrowthModifier(state.activeEvent) * dt, 0, MAX_GROWTH);
   }
   return { ...plot, health, growth, status: plotStatus(health) };
 }
 
 export function tick(state: GameState, dt: number): GameState {
   if (dt <= 0) return state;
-  const time = state.time + dt;
-  const rate = interferenceRate(time) + eventIntensity(state);
-  const interference = clamp(state.interference + rate * dt, 0, MAX_INTERFERENCE);
-  const plots = state.plots.map(p => updatePlot(p, interference, dt));
+  let s = state;
+  const time = s.time + dt;
+  // expire current event
+  if (s.activeEvent && time - s.activeEvent.startedAt >= s.activeEvent.duration) {
+    s = { ...s, activeEvent: null };
+  }
+  // trigger new event
+  if (!s.activeEvent && time >= nextEventAt(s)) {
+    s = triggerEvent(s, time);
+  }
+  const rate = interferenceRate(time) + eventIntensity(s);
+  const interference = clamp(s.interference + rate * dt, 0, MAX_INTERFERENCE);
+  const plots = s.plots.map(p => updatePlot(p, interference, dt, s));
   const stats = {
-    ...state.stats,
-    survivalTime: state.stats.survivalTime + dt,
-    interferenceSurvived: Math.max(state.stats.interferenceSurvived, interference),
+    ...s.stats,
+    survivalTime: s.stats.survivalTime + dt,
+    interferenceSurvived: Math.max(s.stats.interferenceSurvived, interference),
   };
-  return { ...state, time, interference, plots, stats };
+  return { ...s, time, interference, plots, stats };
 }
 
 export function tendPlot(state: GameState, plotId: number, kind: TendKind): TendResult {
