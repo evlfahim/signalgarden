@@ -41,7 +41,7 @@ Expose core as a framework-agnostic TypeScript module (SignalGardenCore) with pu
 - [x] 10. Add accessibility pass: keyboard focus, aria labels, reduced motion; run build and tests
 - [x] 11. Add README with run/test/build commands and plugin integration notes
 - [x] 12. Final check: npm run typecheck && npm test && npm run build
-- [ ] 13. Make UI rendering incremental (update only changed nodes/text instead of innerHTML='' + rebuild) or preserve focus across ticks so keyboard users keep focus on tend/upgrade buttons
+- [x] 13. Make UI rendering incremental (update only changed nodes/text instead of innerHTML='' + rebuild) or preserve focus across ticks so keyboard users keep focus on tend/upgrade buttons
 - [ ] 14. Import MAX_INTERFERENCE from the core instead of hardcoding 150 in app.ts
 - [ ] 15. Make prune update plot health/status and lastTendAt consistently with water/shield, and add failure feedback (toast/aria-live) for prune
 - [ ] 16. Add a focus-preservation or render-diff test to the suite and re-verify keyboard-only playtest
