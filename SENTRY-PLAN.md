@@ -29,7 +29,7 @@ TypeScript + Vite + Vitest + vanilla DOM UI (no paid services); core logic in a 
 Expose core as a framework-agnostic TypeScript module (SignalGardenCore) with pure state/reducer/tick functions and a small UI adapter; wrap as a browser extension, Sentry/workshop panel, or VS Code-style panel by importing the engine and rendering a compact garden view
 
 ## Steps
-- [ ] 1. Scaffold Vite + TypeScript project and add Vitest; run npm install and npm test
+- [x] 1. Scaffold Vite + TypeScript project and add Vitest; run npm install and npm test
 - [ ] 2. Define core types and initial state: interference, plots, resources, upgrades, events; add unit tests
 - [ ] 3. Implement pure tick/reducer engine: interference growth, plot decay, tending, harvest, offline cap; test edge cases
 - [ ] 4. Add event system with deterministic seeded randomness and escalating interference spikes; test event triggers

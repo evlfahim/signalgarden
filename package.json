@@ -1,0 +1,20 @@
+{
+  "name": "signalgarden",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Browser idle/survival garden where rising signal interference threatens your plots",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^3.0.0"
+  }
+}
