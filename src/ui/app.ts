@@ -1,0 +1,257 @@
+// SignalGarden browser UI — thin DOM adapter over the core engine.
+import type { GameState, Plot } from '../core/types';
+import { tendPlot, harvestPlot, tuneAntenna } from '../core/engine';
+import { buyUpgrade, UPGRADE_DEFS, upgradeCost, MAX_UPGRADE_LEVEL } from '../core/upgrades';
+import { EVENT_DEFS } from '../core/events';
+
+const EVENT_LABELS: Record<string, string> = Object.fromEntries(EVENT_DEFS.map(d => [d.type, d.label]));
+
+function fmtTime(sec: number): string {
+  const s = Math.floor(sec);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const r = s % 60;
+  if (h > 0) return `${h}h ${m}m`;
+  if (m > 0) return `${m}m ${r}s`;
+  return `${r}s`;
+}
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+export interface GardenUI {
+  render(state: GameState): void;
+  showToast(message: string): void;
+}
+
+export function createGardenUI(root: HTMLElement, onAction: (fn: (s: GameState) => GameState) => void): GardenUI {
+  // Static skeleton
+  root.innerHTML = '';
+  const header = el('header', 'app-header');
+  const h1 = el('h1', undefined, 'SignalGarden');
+  const tagline = el('span', 'tagline', 'Tend the garden. Outlast the static.');
+  header.append(h1, tagline);
+
+  const eventBanner = el('div', 'event-banner');
+  eventBanner.hidden = true;
+  eventBanner.setAttribute('role', 'status');
+  eventBanner.setAttribute('aria-live', 'polite');
+
+  const meterPanel = el('section', 'panel');
+  meterPanel.setAttribute('aria-label', 'Interference meter');
+  const meterLabel = el('div', 'meter-label');
+  const meterTitle = el('span', undefined, 'Interference');
+  const meterTime = el('span', undefined, '0s');
+  meterLabel.append(meterTitle, meterTime);
+  const meterWrap = el('div', 'meter-wrap');
+  const meterTrack = el('div', 'meter-track');
+  const meterFill = el('div', 'meter-fill');
+  meterTrack.append(meterFill);
+  const meterValue = el('div', 'meter-value', '0.0');
+  meterWrap.append(meterTrack, meterValue);
+  meterPanel.append(meterLabel, meterWrap);
+
+  const resourcesPanel = el('section', 'panel');
+  resourcesPanel.setAttribute('aria-label', 'Resources');
+  const resTitle = el('h2', undefined, 'Resources');
+  const resources = el('div', 'resources');
+  const resSignal = el('div', 'resource');
+  const resCompost = el('div', 'resource');
+  const resWard = el('div', 'resource');
+  const tuneBtn = el('button', 'upgrade-btn', 'Tune antenna (1 signal)');
+  tuneBtn.type = 'button';
+  tuneBtn.setAttribute('aria-label', 'Tune antenna: reduce interference by 3, costs 1 signal');
+  resources.append(resSignal, resCompost, resWard, tuneBtn);
+  resourcesPanel.append(resTitle, resources);
+
+  const gardenPanel = el('section', 'panel');
+  gardenPanel.setAttribute('aria-label', 'Garden plots');
+  const gardenTitle = el('h2', undefined, 'Garden');
+  const gardenGrid = el('div', 'garden-grid');
+  gardenPanel.append(gardenTitle, gardenGrid);
+
+  const upgradesPanel = el('section', 'panel');
+  upgradesPanel.setAttribute('aria-label', 'Upgrades');
+  const upgradesTitle = el('h2', undefined, 'Upgrades');
+  const upgradesList = el('div');
+  upgradesPanel.append(upgradesTitle, upgradesList);
+
+  const statsPanel = el('section', 'panel');
+  statsPanel.setAttribute('aria-label', 'Statistics');
+  const statsTitle = el('h2', undefined, 'Stats');
+  const statsGrid = el('div', 'stats-grid');
+  statsPanel.append(statsTitle, statsGrid);
+
+  root.append(header, eventBanner, meterPanel, resourcesPanel, gardenPanel, upgradesPanel, statsPanel);
+
+  const toast = el('div', 'toast');
+  toast.hidden = true;
+  toast.setAttribute('role', 'status');
+  toast.setAttribute('aria-live', 'polite');
+  document.body.append(toast);
+  let toastTimer: number | undefined;
+
+  function showToast(message: string): void {
+    toast.textContent = message;
+    toast.hidden = false;
+    if (toastTimer) window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => { toast.hidden = true; }, 1800);
+  }
+
+  function render(state: GameState): void {
+    // Event banner
+    if (state.activeEvent) {
+      const ev = state.activeEvent;
+      const remaining = Math.max(0, ev.duration - (state.time - ev.startedAt));
+      eventBanner.hidden = false;
+      eventBanner.innerHTML = '';
+      const pulse = el('span', 'pulse');
+      const label = el('span', undefined, `${EVENT_LABELS[ev.type] ?? ev.type} — ${remaining.toFixed(0)}s left`);
+      eventBanner.append(pulse, label);
+    } else {
+      eventBanner.hidden = true;
+    }
+
+    // Meter
+    const pct = Math.min(100, (state.interference / 150) * 100);
+    meterFill.style.width = `${pct}%`;
+    meterValue.textContent = state.interference.toFixed(1);
+    meterTime.textContent = fmtTime(state.time);
+
+    // Resources
+    resSignal.innerHTML = '';
+    resSignal.append(el('span', 'dot dot-signal'), el('span', undefined, `Signal: ${Math.floor(state.resources.signal)}`));
+    resCompost.innerHTML = '';
+    resCompost.append(el('span', 'dot dot-compost'), el('span', undefined, `Compost: ${Math.floor(state.resources.compost)}`));
+    resWard.innerHTML = '';
+    resWard.append(el('span', 'dot dot-ward'), el('span', undefined, `Ward: ${Math.floor(state.resources.ward)}`));
+    tuneBtn.disabled = state.resources.signal < 1;
+
+    // Garden
+    gardenGrid.innerHTML = '';
+    for (const plot of state.plots) {
+      gardenGrid.append(renderPlot(plot, state));
+    }
+
+    // Upgrades
+    upgradesList.innerHTML = '';
+    for (const def of UPGRADE_DEFS) {
+      const level = state.upgrades[def.id] ?? 0;
+      const maxed = level >= MAX_UPGRADE_LEVEL;
+      const cost = maxed ? null : upgradeCost(def.id, level);
+      const row = el('div', 'upgrade-row');
+      const info = el('div', 'upgrade-info');
+      info.append(el('span', 'upgrade-name', def.label));
+      info.append(el('span', 'upgrade-desc', def.description));
+      info.append(el('span', 'upgrade-level', `Level ${level}/${MAX_UPGRADE_LEVEL}`));
+      const btn = el('button', 'upgrade-btn', maxed ? 'Maxed' : `Buy (${cost} signal)`);
+      btn.type = 'button';
+      btn.disabled = maxed || state.resources.signal < (cost ?? Infinity);
+      btn.setAttribute('aria-label', `Buy ${def.label} upgrade, level ${level}, cost ${cost ?? 'none'} signal`);
+      btn.addEventListener('click', () => onAction(s => {
+        const r = buyUpgrade(s, def.id);
+        if (!r.ok) showToast(r.reason === 'no-signal' ? 'Not enough signal' : 'Upgrade unavailable');
+        return r.state;
+      }));
+      row.append(info, btn);
+      upgradesList.append(row);
+    }
+
+    // Stats
+    statsGrid.innerHTML = '';
+    const stats: [string, string][] = [
+      ['Harvests', String(state.stats.harvests)],
+      ['Repairs', String(state.stats.repairs)],
+      ['Tendings', String(state.stats.tendings)],
+      ['Survival', fmtTime(state.stats.survivalTime)],
+      ['Peak interference', state.stats.interferenceSurvived.toFixed(1)],
+    ];
+    for (const [label, value] of stats) {
+      const cell = el('div', 'stat');
+      cell.append(el('div', 'value', value), el('div', 'label', label));
+      statsGrid.append(cell);
+    }
+  }
+
+  function renderPlot(plot: Plot, state: GameState): HTMLElement {
+    const card = el('div', `plot-card ${plot.status}`);
+    card.setAttribute('aria-label', `Plot ${plot.name}, ${plot.status}, health ${Math.round(plot.health)}, growth ${Math.round(plot.growth)}`);
+
+    const head = el('div', 'plot-head');
+    head.append(el('span', 'plot-name', plot.name));
+    const status = el('span', `plot-status status-${plot.status}`, plot.status);
+    head.append(status);
+
+    const healthLabel = el('div', 'bar-label');
+    healthLabel.append(el('span', undefined, 'Health'), el('span', undefined, `${Math.round(plot.health)}%`));
+    const healthBar = el('div', 'bar bar-health');
+    const healthFill = el('div');
+    healthFill.style.width = `${plot.health}%`;
+    healthBar.append(healthFill);
+
+    const growthLabel = el('div', 'bar-label');
+    growthLabel.append(el('span', undefined, 'Growth'), el('span', undefined, `${Math.round(plot.growth)}%`));
+    const growthBar = el('div', 'bar bar-growth');
+    const growthFill = el('div');
+    growthFill.style.width = `${plot.growth}%`;
+    growthBar.append(growthFill);
+
+    const actions = el('div', 'plot-actions');
+    const water = el('button', undefined, 'Water');
+    water.type = 'button';
+    water.disabled = state.resources.compost < 1;
+    water.setAttribute('aria-label', `Water plot ${plot.name}, costs 1 compost`);
+    water.addEventListener('click', () => onAction(s => {
+      const r = tendPlot(s, plot.id, 'water');
+      if (!r.ok) showToast('Not enough compost');
+      return r.state;
+    }));
+
+    const prune = el('button', undefined, 'Prune');
+    prune.type = 'button';
+    prune.disabled = state.resources.compost < 1;
+    prune.setAttribute('aria-label', `Prune plot ${plot.name}, costs 1 compost`);
+    prune.addEventListener('click', () => onAction(s => {
+      const r = tendPlot(s, plot.id, 'prune');
+      if (!r.ok) showToast('Not enough compost');
+      return r.state;
+    }));
+
+    const shield = el('button', undefined, 'Shield');
+    shield.type = 'button';
+    shield.disabled = state.resources.ward < 1;
+    shield.setAttribute('aria-label', `Shield plot ${plot.name}, costs 1 ward`);
+    shield.addEventListener('click', () => onAction(s => {
+      const r = tendPlot(s, plot.id, 'shield');
+      if (!r.ok) showToast('Not enough ward');
+      return r.state;
+    }));
+
+    const harvest = el('button', undefined, 'Harvest');
+    harvest.type = 'button';
+    harvest.disabled = plot.growth < 50;
+    harvest.setAttribute('aria-label', `Harvest plot ${plot.name}, growth ${Math.round(plot.growth)}`);
+    harvest.addEventListener('click', () => onAction(s => {
+      const r = harvestPlot(s, plot.id);
+      if (!r.ok) showToast('Plot not ready to harvest');
+      return r.state;
+    }));
+
+    actions.append(water, prune, shield, harvest);
+    card.append(head, healthLabel, healthBar, growthLabel, growthBar, actions);
+    return card;
+  }
+
+  tuneBtn.addEventListener('click', () => onAction(s => {
+    const r = tuneAntenna(s);
+    if (!r.ok) showToast('Not enough signal');
+    return r.state;
+  }));
+
+  return { render, showToast };
+}
+
