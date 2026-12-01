@@ -3,7 +3,7 @@
 // (text, widths, aria attributes, disabled state) are updated per tick,
 // so keyboard focus on buttons is preserved across re-renders.
 import type { GameState, Plot } from '../core/types';
-import { tendPlot, harvestPlot, tuneAntenna } from '../core/engine';
+import { tendPlot, harvestPlot, tuneAntenna, MAX_INTERFERENCE } from '../core/engine';
 import { buyUpgrade, UPGRADE_DEFS, upgradeCost, MAX_UPGRADE_LEVEL } from '../core/upgrades';
 import { EVENT_DEFS } from '../core/events';
 
@@ -93,7 +93,7 @@ export function createGardenUI(root: HTMLElement, onAction: (fn: (s: GameState) 
   meterTrack.setAttribute('role', 'progressbar');
   meterTrack.setAttribute('aria-label', 'Interference level');
   meterTrack.setAttribute('aria-valuemin', '0');
-  meterTrack.setAttribute('aria-valuemax', '150');
+  meterTrack.setAttribute('aria-valuemax', String(MAX_INTERFERENCE));
   meterTrack.setAttribute('aria-valuenow', '0');
   const meterFill = el('div', 'meter-fill');
   meterTrack.append(meterFill);
@@ -324,7 +324,7 @@ export function createGardenUI(root: HTMLElement, onAction: (fn: (s: GameState) 
     }
 
     // Meter
-    const pct = Math.min(100, (state.interference / 150) * 100);
+    const pct = Math.min(100, (state.interference / MAX_INTERFERENCE) * 100);
     meterFill.style.width = `${pct}%`;
     meterTrack.setAttribute('aria-valuenow', String(Math.round(state.interference)));
     setText(meterValue, state.interference.toFixed(1));
