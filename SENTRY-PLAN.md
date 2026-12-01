@@ -34,7 +34,7 @@ Expose core as a framework-agnostic TypeScript module (SignalGardenCore) with pu
 - [x] 3. Implement pure tick/reducer engine: interference growth, plot decay, tending, harvest, offline cap; test edge cases
 - [x] 4. Add event system with deterministic seeded randomness and escalating interference spikes; test event triggers
 - [x] 5. Add upgrades and derived rates; test recalculation and save migration
-- [ ] 6. Add save/load with schema validation and versioned migration; test corrupt and old saves
+- [x] 6. Add save/load with schema validation and versioned migration; test corrupt and old saves
 - [ ] 7. Build browser UI: garden grid, interference meter, tend buttons, event banner, stats panel
 - [ ] 8. Wire UI to engine via a thin adapter and localStorage persistence; verify manual playtest
 - [ ] 9. Add offline progress calculation and cap; test with simulated elapsed time
