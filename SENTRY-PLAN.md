@@ -40,4 +40,4 @@ Expose core as a framework-agnostic TypeScript module (SignalGardenCore) with pu
 - [x] 9. Add offline progress calculation and cap; test with simulated elapsed time
 - [x] 10. Add accessibility pass: keyboard focus, aria labels, reduced motion; run build and tests
 - [x] 11. Add README with run/test/build commands and plugin integration notes
-- [ ] 12. Final check: npm run typecheck && npm test && npm run build
+- [x] 12. Final check: npm run typecheck && npm test && npm run build
